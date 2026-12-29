@@ -1,1 +1,33 @@
-{ "file": "test-pattern.mp4", "encrypted": false, "version": "1" }
+{
+  "start": "video-01-blast",
+  "clips": [
+    {
+      "id": "test-cube",
+      "name": "Test (Cube)",
+      "file": "test-pattern.mp4",
+      "encrypted": false,
+      "version": "1"
+    },
+    {
+      "id": "video-01-blast",
+      "name": "Video 01 (Blast)",
+      "file": "video-01-blast.bin",
+      "encrypted": true,
+      "version": "331ca0a6bd"
+    },
+    {
+      "id": "video-02-breakout",
+      "name": "Video 02 (Breakout)",
+      "file": "video-02-breakout.bin",
+      "encrypted": true,
+      "version": "e175c332b7"
+    },
+    {
+      "id": "video-03-rise",
+      "name": "Video 03 (Rise)",
+      "file": "video-03-rise.bin",
+      "encrypted": true,
+      "version": "843c3a0fe6"
+    }
+  ]
+}

@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Times Square corner preview</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<!-- Raise both v= numbers whenever any .js or .css file changes, so browsers never mix old and new files. -->
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="stage"></div>
@@ -49,6 +50,6 @@
   <progress id="prog" max="1" value="0" hidden aria-label="Loading"></progress>
 </main>
 <noscript>This preview needs JavaScript.</noscript>
-<script type="module" src="boot.js"></script>
+<script type="module" src="boot.js?v=2"></script>
 </body>
 </html>

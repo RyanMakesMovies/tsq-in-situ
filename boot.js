@@ -47,7 +47,7 @@ launch.onclick = async () => {
     const find = id => clips.findIndex(c => c.id === id);
     const asked = find(new URLSearchParams(location.search).get('clip'));
     const first = asked >= 0 ? asked : Math.max(0, find(start));
-    const [app, url] = await Promise.all([import('./app.js'), load(first, p => { prog.value = p; })]);
+    const [app, url] = await Promise.all([import(`./app.js${new URL(import.meta.url).search}`), load(first, p => { prog.value = p; })]);
     await app.start({ clips, first, url, load });
     $('splash').hidden = true; $('ui').hidden = false;
   } catch (e) {

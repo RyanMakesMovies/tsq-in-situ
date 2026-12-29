@@ -1,5 +1,6 @@
 import * as T from './vendor/three.min.js';
-import { buildCity, solids } from './city.js';
+// Same ?v= as this file, so a cached older copy is never used.
+const { buildCity, solids } = await import(`./city.js${new URL(import.meta.url).search}`);
 
 // ---- Things you may want to adjust (feet) ----------------------------------
 const SCREEN = { bottom: 30, height: 30, left: 62, right: 43 };

@@ -6,7 +6,7 @@ const intro = msg.textContent;
 const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 async function download(url, onProgress) {
-  const res = await fetch(url);
+  const res = await fetch(url).catch(() => { throw new Error('The video could not be loaded. Check your connection and try again.'); });
   if (!res.ok) throw new Error(`The video could not be loaded (${res.status}).`);
   const total = +res.headers.get('content-length') || 0;
   if (!res.body) return new Uint8Array(await res.arrayBuffer());
@@ -37,13 +37,18 @@ launch.onclick = async () => {
   launch.hidden = true; prog.hidden = false; prog.value = 0;
   msg.textContent = 'Loading the scene and video.';
   try {
-    const manifest = await (await fetch('media/manifest.json', { cache: 'no-cache' })).json();
-    const [app, raw] = await Promise.all([
-      import('./app.js'),
-      download(`media/${manifest.file}?v=${manifest.version}`, p => { prog.value = p; }),
-    ]);
-    const clip = manifest.encrypted ? await decrypt(raw) : raw;
-    await app.start(URL.createObjectURL(new Blob([clip], { type: 'video/mp4' })));
+    const { clips, start } = await (await fetch('media/manifest.json', { cache: 'no-cache' })).json();
+    const cache = {};
+    const load = (i, onProgress = () => {}) => cache[i] ??= (async () => {
+      const c = clips[i], raw = await download(`media/${c.file}?v=${c.version}`, onProgress);
+      return URL.createObjectURL(new Blob([c.encrypted ? await decrypt(raw) : raw], { type: 'video/mp4' }));
+    })().catch(e => { delete cache[i]; throw e; });
+    // ?clip=<id> in the URL overrides the opening clip set in the manifest.
+    const find = id => clips.findIndex(c => c.id === id);
+    const asked = find(new URLSearchParams(location.search).get('clip'));
+    const first = asked >= 0 ? asked : Math.max(0, find(start));
+    const [app, url] = await Promise.all([import('./app.js'), load(first, p => { prog.value = p; })]);
+    await app.start({ clips, first, url, load });
     $('splash').hidden = true; $('ui').hidden = false;
   } catch (e) {
     console.error(e);

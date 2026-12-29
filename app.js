@@ -106,16 +106,18 @@ function player(video) {
   video.addEventListener('play', sync); video.addEventListener('pause', sync);
   play.onclick = () => video.paused ? go() : video.pause();
   $('restart').onclick = () => { video.currentTime = 0; go(); };
-  scrub.max = video.duration;
+  const length = () => video.duration || 0;
+  const measure = () => { scrub.max = length(); };
+  video.addEventListener('durationchange', measure); measure();
   const begin = () => { if (!dragging) { dragging = true; resume = !video.paused; video.pause(); } };
   const finish = () => { if (dragging) { dragging = false; if (resume) go(); sync(); } };
   scrub.addEventListener('pointerdown', begin);
-  scrub.addEventListener('input', () => { video.currentTime = Math.min(+scrub.value, video.duration - .02); });
+  scrub.addEventListener('input', () => { video.currentTime = Math.min(+scrub.value, length() - .02); });
   for (const n of ['pointerup', 'pointercancel', 'change']) scrub.addEventListener(n, finish);
   go().then(sync);
   return () => {
     if (!dragging) scrub.value = video.currentTime;
-    const t = `${clock(video.currentTime)} / ${clock(video.duration)}`;
+    const t = `${clock(video.currentTime)} / ${clock(length())}`;
     if (t !== shown) time.textContent = shown = t;
   };
 }
@@ -126,13 +128,14 @@ function loadVideo(url) {
   v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
   document.body.append(v);
   return new Promise((ok, no) => {
-    v.onloadeddata = () => ok(v);
+    v.onloadeddata = () => { v.onloadeddata = v.onerror = null; ok(v); };
     v.onerror = () => { v.remove(); no(new Error('This browser could not play the video.')); };
     v.src = url; v.load();
   });
 }
 
-export async function start(url) {
+// clips: [{ id, name }], first: index to open with, load(i): promise of a video URL
+export async function start({ clips, first, url, load }) {
   let renderer;
   try { renderer = new T.WebGLRenderer({ antialias: true }); }
   catch { throw new Error('This preview needs WebGL, which is turned off or unavailable in this browser.'); }
@@ -155,7 +158,7 @@ export async function start(url) {
 
   // Viewpoint buttons, plus matching rings on the ground.
   const markers = [], hits = [];
-  let current = 0, trip = null;
+  let current = 0, trip = null, onScreen = true, held = false;
   const select = i => {
     current = i;
     [...$('views').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
@@ -170,8 +173,18 @@ export async function start(url) {
       setTimeout(() => { if (trip === mine) { Object.assign(pose, to); trip = null; } $('fade').classList.remove('on'); }, 220);
     } else trip = { from, to, t: 0, len: clamp(Math.hypot(to.x - from.x, to.z - from.z) / 70, .6, 2.2) };
   };
+  // Popout menus: one open at a time, closed by choosing, clicking away or Esc.
+  const menus = [...document.querySelectorAll('.menu')].map(btn => ({ btn, pop: $(btn.getAttribute('aria-controls')) }));
+  const openMenu = which => menus.forEach(({ btn, pop }) => {
+    if (btn !== which && pop.contains(document.activeElement)) btn.focus();
+    pop.hidden = btn !== which; btn.setAttribute('aria-expanded', btn === which);
+  });
+  menus.forEach(({ btn, pop }) => { btn.onclick = () => openMenu(pop.hidden ? btn : null); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(null); });
+  addEventListener('pointerdown', e => { if (!menus.some(m => m.btn.contains(e.target) || m.pop.contains(e.target))) openMenu(null); });
+  addEventListener('blur', () => openMenu(null));
   VIEWS.forEach((v, i) => {
-    const b = document.createElement('button'); b.textContent = v.name; b.onclick = () => goTo(i); $('views').append(b);
+    const b = document.createElement('button'); b.textContent = v.name; b.onclick = () => { openMenu(null); goTo(i); }; $('views').append(b);
     const m = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xffb020, side: T.DoubleSide, fog: false });
     const ring = new T.Mesh(new T.RingGeometry(2.6, 3.2, 40), mat); ring.rotation.x = -Math.PI / 2; ring.position.y = .1;
     const post = new T.Mesh(new T.CylinderGeometry(.08, .08, 3, 6), mat); post.position.y = 1.5;
@@ -202,7 +215,6 @@ export async function start(url) {
   let zoomTo = null;
   const zoom = f => { zoomTo = clamp((zoomTo ?? pose.fov) * f, 25, 105); if (trip?.to) trip.to.fov = zoomTo; };
   $('zoomIn').onclick = () => zoom(1 / 1.2); $('zoomOut').onclick = () => zoom(1.2);
-  $('full').href = location.href;
   $('full').onclick = () => video.pause();
   if (self === top) $('full').hidden = true;
 
@@ -213,6 +225,31 @@ export async function start(url) {
   addEventListener('resize', resize); resize();
 
   const updateBar = player(video);
+
+  // Content menu. The old clip keeps playing until the new one has arrived.
+  const note = $('note');
+  let playing = first, wanted = first;
+  const showClip = () => {
+    [...$('content').children].forEach((b, k) => b.setAttribute('aria-pressed', k === playing));
+    const u = new URL(location.href); u.searchParams.set('clip', clips[playing].id); $('full').href = u.href;
+  };
+  const swap = async i => {
+    openMenu(null); wanted = i; note.textContent = '';
+    if (i === playing) return;
+    const wait = setTimeout(() => { if (wanted === i) note.textContent = `Loading ${clips[i].name}`; }, 150);
+    try {
+      const next = await load(i); clearTimeout(wait);
+      if (wanted !== i) return;
+      video.src = next; playing = i; showClip(); note.textContent = '';
+      if (onScreen) await video.play().catch(() => {}); else held = true;
+    } catch (e) {
+      if (wanted === i) { wanted = playing; note.textContent = e.message; setTimeout(() => { if (wanted === playing) note.textContent = ''; }, 6000); }
+    } finally { clearTimeout(wait); }
+  };
+  clips.forEach((c, i) => {
+    const b = document.createElement('button'); b.textContent = c.name; b.onclick = () => swap(i); $('content').append(b);
+  });
+  showClip();
   const dev = new URLSearchParams(location.search).has('dev') && $('dev'); if (dev) dev.hidden = false;
 
   const step = dt => {
@@ -247,7 +284,7 @@ export async function start(url) {
   };
 
   // Idle when scrolled out of view, so the host page stays smooth.
-  let last = 0, onScreen = true, held = false;
+  let last = 0;
   const frame = now => {
     const dt = Math.min((now - last) / 1000, .05); last = now;
     step(dt); updateBar(); renderer.render(scene, camera);

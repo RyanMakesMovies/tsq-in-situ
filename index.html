@@ -13,7 +13,12 @@
 <div id="stage"></div>
 
 <div id="ui" hidden>
-  <nav id="views" aria-label="Viewpoints"></nav>
+  <div id="menus">
+    <button class="menu" aria-expanded="false" aria-controls="views"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.4 6-10a6 6 0 0 0-12 0c0 4.6 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Views</button>
+    <nav class="pop" id="views" aria-label="Views" hidden></nav>
+    <button class="menu" aria-expanded="false" aria-controls="content"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M8.5 7.5v5l4-2.5z"/></svg>Content</button>
+    <nav class="pop" id="content" aria-label="Content" hidden></nav>
+  </div>
   <div id="tools">
     <button id="zoomOut" class="sq" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
     <button id="zoomIn" class="sq" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
@@ -21,6 +26,7 @@
   </div>
   <div class="stick" id="walk"><i></i><span>Walk</span></div>
   <div class="stick" id="look"><i></i><span>Look</span></div>
+  <p id="note" role="status"></p>
   <div id="bar">
     <button id="play" class="sq" aria-label="Pause"><svg viewBox="0 0 20 20"><path class="i-pause" d="M7 4v12M13 4v12"/><path class="i-play" d="M6 3.5v13l10.5-6.5z"/></svg></button>
     <button id="restart" class="sq" aria-label="Restart"><svg viewBox="0 0 20 20"><path d="M5 4v12"/><path class="solid" d="M16 3.5v13L7 10z"/></svg></button>

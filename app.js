@@ -6,9 +6,10 @@ const { buildCity, solids } = await import(`./city.js${new URL(import.meta.url).
 const SCREEN = { bottom: 30, height: 30, left: 62, right: 43 };
 const LEFT_SHARE = 1176 / 1992;       // left panel's share of the combined clip
 const EYE = 5.5;
-// at: [x, z] standing position, look: [x, y, z] target, fov: horizontal degrees
+// at: [x, z] standing position, look: [x, y, z] target. fov and tall are the
+// least degrees to show across and up, so a view fits any window shape.
 const VIEWS = [
-  { name: 'Sweet spot', at: [111.4, 73.5], look: [0, 30, 0], fov: 60 },
+  { name: 'Sweet spot', at: [47.7, 41.6], look: [-1, 22.4, 1.2], fov: 60, tall: 58 },
   { name: 'Across 45th', at: [-31, 62], look: [-27, 38, 0], fov: 86 },
   { name: 'Across Broadway', at: [100, -21.5], look: [0, 37, -21.5], fov: 62 },
   { name: 'Under the corner', at: [22, 14], look: [-3, 38, -3], fov: 100 },
@@ -151,9 +152,13 @@ export async function start({ clips, first, url, load }) {
   $('stage').append(renderer.domElement);
 
   const pose = { x: 0, z: 0, yaw: 0, pitch: 0, fov: 60 };
+  const fovOf = v => {
+    const across = 2 * Math.atan(Math.tan((v.tall ?? 0) * rad / 2) * innerWidth / Math.max(innerHeight, 1)) / rad;
+    return clamp(Math.max(v.fov, across), 25, 105);
+  };
   const poseOf = v => {
     const dx = v.look[0] - v.at[0], dz = v.look[2] - v.at[1];
-    return { x: v.at[0], z: v.at[1], yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(v.look[1] - EYE, Math.hypot(dx, dz)), fov: v.fov };
+    return { x: v.at[0], z: v.at[1], yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(v.look[1] - EYE, Math.hypot(dx, dz)), fov: fovOf(v) };
   };
   Object.assign(pose, poseOf(VIEWS[0]));
 
@@ -223,6 +228,7 @@ export async function start({ clips, first, url, load }) {
   const resize = () => {
     const w = innerWidth, h = innerHeight; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h;
+    if (current >= 0 && !trip) { pose.fov = fovOf(VIEWS[current]); zoomTo = null; }
   };
   addEventListener('resize', resize); resize();
 
@@ -262,7 +268,7 @@ export async function start({ clips, first, url, load }) {
   const viewLine = () => {
     const d = Math.max(20, Math.hypot(pose.x, pose.z));   // aim point, about as far away as the corner
     const look = [pose.x - Math.sin(pose.yaw) * d, EYE + Math.tan(pose.pitch) * d, pose.z - Math.cos(pose.yaw) * d];
-    return `{ name: '${VIEWS[lastView].name}', at: [${r1(pose.x)}, ${r1(pose.z)}], look: [${look.map(r1).join(', ')}], fov: ${r1(pose.fov)} },`;
+    return `{ name: '${VIEWS[lastView].name}', at: [${r1(pose.x)}, ${r1(pose.z)}], look: [${look.map(r1).join(', ')}], fov: ${r1(pose.fov)}, tall: ${r1(camera.fov)} },`;
   };
   const updateDev = () => {
     const t = `x ${r1(pose.x)} ft   z ${r1(pose.z)} ft   ${r1(Math.hypot(pose.x, pose.z))} ft from corner\nHold Shift with the keys to move slowly\n\n${viewLine()}`;
@@ -306,7 +312,7 @@ export async function start({ clips, first, url, load }) {
     if (current >= 0 && !trip && Math.hypot(pose.x - VIEWS[current].at[0], pose.z - VIEWS[current].at[1]) > 3) select(-1);
     camera.position.set(pose.x, EYE, pose.z); camera.rotation.set(pose.pitch, pose.yaw, 0);
     // fov is horizontal; portrait frames are capped so they do not distort.
-    camera.fov = Math.min(2 * Math.atan(Math.tan(pose.fov * rad / 2) / camera.aspect) / rad, Math.max(62, pose.fov * .8));
+    camera.fov = Math.min(2 * Math.atan(Math.tan(pose.fov * rad / 2) / camera.aspect) / rad, Math.max(74, pose.fov * .8));
     camera.updateProjectionMatrix();
     markers.forEach((m, i) => { m.visible = Math.hypot(pose.x - VIEWS[i].at[0], pose.z - VIEWS[i].at[1]) > 9; });
   };

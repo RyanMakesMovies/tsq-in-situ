@@ -159,9 +159,9 @@ export async function start({ clips, first, url, load }) {
 
   // Viewpoint buttons, plus matching rings on the ground.
   const markers = [], hits = [];
-  let current = 0, trip = null, onScreen = true, held = false;
+  let current = 0, lastView = 0, slow = 1, trip = null, onScreen = true, held = false;
   const select = i => {
-    current = i;
+    current = i; if (i >= 0) lastView = i;
     [...$('views').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
   };
   const goTo = i => {
@@ -206,11 +206,12 @@ export async function start({ clips, first, url, load }) {
   const walk = stick($('walk')), look = stick($('look'));
   const keys = new Set();
   const used = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  for (const n of ['keydown', 'keyup']) addEventListener(n, e => { slow = e.shiftKey ? .15 : 1; });
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target === $('scrub') || !used.includes(e.code)) return;
     e.preventDefault(); keys.add(e.code);
   });
-  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); slow = 1; });
   const axis = (a, b) => keys.has(b) - keys.has(a);
 
   let zoomTo = null;
@@ -251,7 +252,33 @@ export async function start({ clips, first, url, load }) {
     const b = document.createElement('button'); b.textContent = c.name; b.onclick = () => swap(i); $('content').append(b);
   });
   showClip();
-  const dev = new URLSearchParams(location.search).has('dev') && $('dev'); if (dev) dev.hidden = false;
+
+  // Debug panel: add ?dev to the URL, or press the ` key. Shows the current view
+  // as a line that can be pasted over an entry in VIEWS.
+  const dev = $('dev'), devText = dev.firstElementChild, devCopy = dev.lastElementChild;
+  dev.hidden = !new URLSearchParams(location.search).has('dev');
+  addEventListener('keydown', e => { if (e.code === 'Backquote' && !e.repeat) dev.hidden = !dev.hidden; });
+  const r1 = n => +n.toFixed(1);
+  const viewLine = () => {
+    const d = Math.max(20, Math.hypot(pose.x, pose.z));   // aim point, about as far away as the corner
+    const look = [pose.x - Math.sin(pose.yaw) * d, EYE + Math.tan(pose.pitch) * d, pose.z - Math.cos(pose.yaw) * d];
+    return `{ name: '${VIEWS[lastView].name}', at: [${r1(pose.x)}, ${r1(pose.z)}], look: [${look.map(r1).join(', ')}], fov: ${r1(pose.fov)} },`;
+  };
+  const updateDev = () => {
+    const t = `x ${r1(pose.x)} ft   z ${r1(pose.z)} ft   ${r1(Math.hypot(pose.x, pose.z))} ft from corner\nHold Shift with the keys to move slowly\n\n${viewLine()}`;
+    if (devText.textContent !== t) devText.textContent = t;
+  };
+  devCopy.onclick = async () => {
+    const line = viewLine();
+    let ok = true;
+    try { await navigator.clipboard.writeText(line); } catch {
+      // Embedded pages are often refused the clipboard, so fall back to a selection.
+      const a = document.createElement('textarea'); a.value = line; document.body.append(a); a.select();
+      ok = document.execCommand('copy'); a.remove();
+    }
+    devCopy.textContent = ok ? 'Copied' : 'Select the text to copy';
+    setTimeout(() => { devCopy.textContent = 'Copy view'; }, 1500);
+  };
 
   const step = dt => {
     const lx = clamp(look.x + axis('ArrowLeft', 'ArrowRight'), -1, 1), ly = clamp(look.y + axis('ArrowUp', 'ArrowDown'), -1, 1);
@@ -268,11 +295,11 @@ export async function start({ clips, first, url, load }) {
     }
     if (zoomTo !== null) { pose.fov += (zoomTo - pose.fov) * Math.min(1, dt * 12); if (Math.abs(zoomTo - pose.fov) < .05) zoomTo = null; }
     if (lx || ly) {
-      const s = LOOK_SPEED * pose.fov / 60 * dt;
+      const s = LOOK_SPEED * pose.fov / 60 * dt * slow;
       pose.yaw -= lx * Math.abs(lx) * s; pose.pitch = clamp(pose.pitch - ly * Math.abs(ly) * s, -.6, 1.35);
     }
     if (wx || wy) {
-      const c = Math.cos(pose.yaw), s = Math.sin(pose.yaw), d = WALK_SPEED * dt, n = Math.max(1, Math.hypot(wx, wy));
+      const c = Math.cos(pose.yaw), s = Math.sin(pose.yaw), d = WALK_SPEED * dt * slow, n = Math.max(1, Math.hypot(wx, wy));
       pose.x += (wx * c + wy * s) * d / n; pose.z += (-wx * s + wy * c) * d / n;
       collide(pose);
     }
@@ -289,7 +316,7 @@ export async function start({ clips, first, url, load }) {
   const frame = now => {
     const dt = Math.min((now - last) / 1000, .05); last = now;
     step(dt); updateBar(); renderer.render(scene, camera);
-    if (dev) dev.textContent = `at: [${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}]  yaw ${(pose.yaw / rad).toFixed(1)}  pitch ${(pose.pitch / rad).toFixed(1)}  fov ${pose.fov.toFixed(0)}\n${Math.hypot(pose.x, pose.z).toFixed(0)} ft from corner`;
+    if (!dev.hidden) updateDev();
   };
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting === onScreen) return;

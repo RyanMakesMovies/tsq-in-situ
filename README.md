@@ -47,8 +47,12 @@ videos does not need this.
 ## Adjust the scene
 
 Viewpoints, screen size and walking speed are at the top of `app.js`, in feet
-from the building corner. Add `?dev` before the `#` in the URL to see your
-current position while you walk; copy those numbers to move the sweet spot.
+from the building corner.
+
+To fine-tune a view, open the debug panel: press the backtick key (left of 1),
+or add `?dev` before the `#` in the URL. Pick the view, walk to the better spot
+(hold Shift with WASD or the arrow keys to move slowly), then press "Copy view"
+and paste the line over the matching one in `VIEWS`.
 
 `tools/make_test_pattern.py` made the test clip (needs Pillow).
 three.js is bundled in `vendor/` under its MIT licence.

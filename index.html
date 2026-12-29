@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Times Square corner preview</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="ui" hidden>
+  <nav id="views" aria-label="Viewpoints"></nav>
+  <div id="tools">
+    <button id="zoomOut" class="sq" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+    <button id="zoomIn" class="sq" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+    <a id="full" target="_blank" rel="noopener noreferrer">Open full page</a>
+  </div>
+  <div class="stick" id="walk"><i></i><span>Walk</span></div>
+  <div class="stick" id="look"><i></i><span>Look</span></div>
+  <div id="bar">
+    <button id="play" class="sq" aria-label="Pause"><svg viewBox="0 0 20 20"><path class="i-pause" d="M7 4v12M13 4v12"/><path class="i-play" d="M6 3.5v13l10.5-6.5z"/></svg></button>
+    <button id="restart" class="sq" aria-label="Restart"><svg viewBox="0 0 20 20"><path d="M5 4v12"/><path class="solid" d="M16 3.5v13L7 10z"/></svg></button>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Playback position">
+    <output id="time">0:00 / 0:00</output>
+  </div>
+</div>
+
+<div id="fade"></div>
+<pre id="dev" hidden></pre>
+
+<main id="splash">
+  <svg class="corner" viewBox="0 0 320 190" aria-hidden="true">
+    <path class="dim" d="M20 190V26L170 2l130 40v148M170 2v188M20 118l150 14 130-22"/>
+    <path class="lit" d="M20 50l150-22v82L20 104zM170 28l98 26v48l-98 8z"/>
+  </svg>
+  <h1>Times Square, W 45th St and Broadway</h1>
+  <p id="msg">Walk around the corner and watch both LED screens play in sync.</p>
+  <button id="launch">Launch</button>
+  <progress id="prog" max="1" value="0" hidden aria-label="Loading"></progress>
+</main>
+<noscript>This preview needs JavaScript.</noscript>
+<script type="module" src="boot.js"></script>
+</body>
+</html>

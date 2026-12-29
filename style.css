@@ -1,0 +1,55 @@
+:root{--bg:#070b14;--panel:#0d1422;--line:#2b3a55;--text:#e4eaf5;--mute:#93a3c0;--hot:#ffb020;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#stage,#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* Lets a swipe that starts on the scene scroll the host page. */
+#stage canvas{touch-action:pan-x pan-y}
+.vid{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+button,#tools a{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;height:40px;padding:0 13px;cursor:pointer;white-space:nowrap}
+button:hover,#tools a:hover{border-color:var(--mute)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.sq{width:40px;padding:0;display:grid;place-items:center;flex:none}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sq svg{width:20px;height:20px}
+.i-play,.solid{fill:currentColor}
+#play .i-play,#play.paused .i-pause{display:none}
+#play.paused .i-play{display:inline}
+#ui{position:absolute;inset:0;pointer-events:none;padding:12px}
+#ui>*{pointer-events:auto}
+#views{position:absolute;top:12px;left:12px;right:230px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#views button{pointer-events:auto}
+#views button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#1a1100;font-weight:600}
+#tools{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+#tools a{display:flex;align-items:center;text-decoration:none}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;max-width:720px;margin:auto;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 6px}
+#bar button{border-color:transparent}
+#scrub{flex:1;min-width:0;height:40px;margin:0;accent-color:var(--hot);cursor:pointer;touch-action:none}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.stick{position:absolute;bottom:84px;width:112px;height:112px;border-radius:50%;border:1px solid var(--mute);background:#0d1422b3;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stick.on{cursor:grabbing;border-color:var(--hot)}
+.stick i{position:absolute;inset:32px;border-radius:50%;background:var(--text);pointer-events:none}
+.stick.on i{background:var(--hot)}
+.stick span{position:absolute;left:0;right:0;top:-24px;text-align:center;color:var(--text);text-shadow:0 0 4px var(--bg),0 0 8px var(--bg);pointer-events:none}
+#walk{left:20px}#look{right:20px}
+#fade{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .2s}
+#fade.on{opacity:1}
+#dev{position:absolute;top:60px;left:12px;margin:0;padding:8px;background:var(--panel);font-size:12px;user-select:text}
+#splash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:var(--bg)}
+#splash h1{font-size:clamp(20px,4vw,30px);line-height:1.2;font-weight:600;margin:6px 0 0;text-wrap:balance}
+#splash p{margin:0;color:var(--mute);max-width:42ch;text-wrap:balance}
+.corner{width:min(320px,60vw);max-height:36vh}
+.corner .dim{stroke:var(--line);stroke-width:1.5}
+.corner .lit{stroke:var(--hot);fill:#ffb02018}
+#launch{background:var(--hot);border-color:var(--hot);color:#1a1100;font-weight:600;font-size:16px;height:46px;padding:0 30px;margin-top:8px}
+#launch:hover{background:#ffc250}
+progress{width:200px;height:46px;margin-top:8px;accent-color:var(--hot)}
+@media (max-width:700px){
+  #views{top:60px;right:0;left:0;padding:0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+  #tools{left:12px;justify-content:flex-end}
+}
+@media (max-height:430px){
+  .stick{width:88px;height:88px;bottom:76px}.stick i{inset:25px}
+  .corner{display:none}
+}
+@media (prefers-reduced-motion:reduce){#fade{transition:none}}
